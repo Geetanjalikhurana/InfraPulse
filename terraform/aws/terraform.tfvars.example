@@ -1,0 +1,2 @@
+# cp terraform.tfvars.example terraform.tfvars   (the real file is git-ignored)
+my_ip_cidr = "203.0.113.25/32" # your public IP: search "what is my ip"

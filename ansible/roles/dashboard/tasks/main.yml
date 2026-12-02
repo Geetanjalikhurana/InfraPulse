@@ -1,0 +1,92 @@
+---
+- name: Install Python tooling
+  ansible.builtin.apt:
+    name: [python3-venv, python3-pip]
+    state: present
+
+- name: Create service user (member of nagios group for read access)
+  ansible.builtin.user:
+    name: infrapulse
+    system: true
+    shell: /usr/sbin/nologin
+    groups: nagios
+    append: true
+
+- name: Create directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: infrapulse
+    group: infrapulse
+    mode: "0750"
+  loop: [/opt/infrapulse, /opt/infrapulse/data, /etc/infrapulse]
+
+- name: Copy backend
+  ansible.builtin.copy:
+    src: "{{ repo_root }}/backend/"
+    dest: /opt/infrapulse/backend/
+    owner: infrapulse
+    group: infrapulse
+  notify: Restart infrapulse
+
+- name: Copy frontend
+  ansible.builtin.copy:
+    src: "{{ repo_root }}/frontend/"
+    dest: /opt/infrapulse/frontend/
+    owner: infrapulse
+    group: infrapulse
+  notify: Restart infrapulse
+
+- name: Check for Terraform infrastructure snapshot
+  ansible.builtin.stat:
+    path: "{{ repo_root }}/terraform/generated/infra.json"
+  delegate_to: localhost
+  become: false
+  register: infra_snapshot
+
+- name: Copy infrastructure snapshot
+  ansible.builtin.copy:
+    src: "{{ repo_root }}/terraform/generated/infra.json"
+    dest: /opt/infrapulse/data/infra.json
+    owner: infrapulse
+    group: infrapulse
+  when: infra_snapshot.stat.exists
+
+- name: Install Python dependencies in a virtualenv
+  ansible.builtin.pip:
+    requirements: /opt/infrapulse/backend/requirements.txt
+    virtualenv: /opt/infrapulse/venv
+    virtualenv_command: python3 -m venv
+  become_user: infrapulse
+  notify: Restart infrapulse
+
+- name: Write service environment file
+  ansible.builtin.copy:
+    dest: /etc/infrapulse/infrapulse.env
+    owner: root
+    group: infrapulse
+    mode: "0640"
+    content: |
+      INFRAPULSE_API_TOKEN={{ infrapulse_api_token }}
+      INFRAPULSE_DB=/opt/infrapulse/data/infrapulse.db
+      FRONTEND_DIR=/opt/infrapulse/frontend
+      INFRA_FILE=/opt/infrapulse/data/infra.json
+      ANSIBLE_RUN_FILE=/opt/infrapulse/data/ansible_run.json
+      NAGIOS_STATUS_FILE=/var/lib/nagios4/status.dat
+      NAGIOS_LOG_FILE=/var/log/nagios4/nagios.log
+  no_log: true
+  notify: Restart infrapulse
+
+- name: Install systemd unit
+  ansible.builtin.template:
+    src: infrapulse.service.j2
+    dest: /etc/systemd/system/infrapulse.service
+    mode: "0644"
+  notify: Restart infrapulse
+
+- name: Enable and start dashboard
+  ansible.builtin.systemd:
+    name: infrapulse
+    state: started
+    enabled: true
+    daemon_reload: true

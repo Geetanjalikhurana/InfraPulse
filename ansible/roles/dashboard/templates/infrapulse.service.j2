@@ -1,0 +1,16 @@
+[Unit]
+Description=InfraPulse dashboard API
+After=network.target nagios4.service
+
+[Service]
+User=infrapulse
+Group=infrapulse
+WorkingDirectory=/opt/infrapulse/backend
+EnvironmentFile=/etc/infrapulse/infrapulse.env
+ExecStart=/opt/infrapulse/venv/bin/gunicorn --workers 2 --bind 0.0.0.0:5000 app:app
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

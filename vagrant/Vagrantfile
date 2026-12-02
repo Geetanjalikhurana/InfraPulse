@@ -1,0 +1,29 @@
+# -*- mode: ruby -*-
+require "json"
+
+# Terraform writes nodes.json. The defaults let you run Vagrant on its own.
+DEFAULT_NODES = {
+  "web1"    => { "ip" => "192.168.56.11", "memory" => 512,  "cpus" => 1 },
+  "web2"    => { "ip" => "192.168.56.12", "memory" => 512,  "cpus" => 1 },
+  "monitor" => { "ip" => "192.168.56.13", "memory" => 1024, "cpus" => 1 },
+}
+nodes_file = File.join(__dir__, "nodes.json")
+NODES = File.exist?(nodes_file) ? JSON.parse(File.read(nodes_file)) : DEFAULT_NODES
+
+Vagrant.configure("2") do |config|
+  config.vm.box = "ubuntu/jammy64"
+  config.vm.box_check_update = false
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  NODES.each do |name, n|
+    config.vm.define name do |node|
+      node.vm.hostname = name
+      node.vm.network "private_network", ip: n["ip"]
+      node.vm.provider "virtualbox" do |vb|
+        vb.name = "infrapulse-#{name}"
+        vb.memory = n["memory"]
+        vb.cpus = n["cpus"]
+      end
+    end
+  end
+end

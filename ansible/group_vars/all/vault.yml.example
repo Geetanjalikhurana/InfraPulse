@@ -1,0 +1,5 @@
+---
+# cp vault.yml.example vault.yml, edit the values, then:
+#   ansible-vault encrypt group_vars/all/vault.yml
+vault_nagios_admin_password: "CHANGE-ME"
+vault_infrapulse_api_token: "CHANGE-ME-long-random-string"

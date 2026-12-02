@@ -1,0 +1,31 @@
+---
+# Deploys the web application and records the deployment on the dashboard.
+- name: Deploy application to web servers
+  hosts: webservers
+  roles: [webserver]
+
+  post_tasks:
+    - name: Verify the application responds
+      ansible.builtin.uri:
+        url: "http://{{ node_ip }}/health"
+        status_code: 200
+      delegate_to: "{{ groups['monitoring'][0] }}"
+      register: health
+      failed_when: false
+
+    - name: Record deployment on the dashboard
+      ansible.builtin.uri:
+        url: http://localhost:5000/api/deployments
+        method: POST
+        headers:
+          X-API-Token: "{{ infrapulse_api_token }}"
+        body_format: json
+        body:
+          version: "{{ app_version }}"
+          target: "{{ inventory_hostname }}"
+          status: "{{ 'success' if health.status | default(0) == 200 else 'failed' }}"
+          note: "Deployed by Ansible"
+        status_code: 201
+      delegate_to: "{{ groups['monitoring'][0] }}"
+      failed_when: false   # dashboard may not be installed yet on first run
+      no_log: true

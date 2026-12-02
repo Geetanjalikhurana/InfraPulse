@@ -1,0 +1,14 @@
+---
+# ansible_user and the SSH key are set in the Terraform-generated inventory
+# (local: vagrant, AWS: ubuntu).
+# Address other nodes should use: private_ip on AWS, ansible_host locally.
+node_ip: "{{ private_ip | default(ansible_host) }}"
+
+repo_root: "{{ playbook_dir }}/../.."
+lab_domain: infrapulse.lab
+app_version: "1.0.0"
+
+# Secrets come from group_vars/all/vault.yml (see vault.yml.example)
+nagios_admin_user: nagiosadmin
+nagios_admin_password: "{{ vault_nagios_admin_password }}"
+infrapulse_api_token: "{{ vault_infrapulse_api_token }}"

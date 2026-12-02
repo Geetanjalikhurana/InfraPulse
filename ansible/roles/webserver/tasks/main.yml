@@ -1,0 +1,47 @@
+---
+- name: Install Nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+
+- name: Create web root
+  ansible.builtin.file:
+    path: /var/www/infrapulse
+    state: directory
+    mode: "0755"
+
+- name: Publish application page
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: /var/www/infrapulse/index.html
+    mode: "0644"
+
+- name: Install Nginx site configuration
+  ansible.builtin.template:
+    src: infrapulse.conf.j2
+    dest: /etc/nginx/sites-available/infrapulse
+    mode: "0644"
+  notify: Reload nginx
+
+- name: Enable site
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/infrapulse
+    dest: /etc/nginx/sites-enabled/infrapulse
+    state: link
+  notify: Reload nginx
+
+- name: Disable default site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload nginx
+
+- name: Validate Nginx configuration
+  ansible.builtin.command: nginx -t
+  changed_when: false
+
+- name: Ensure Nginx is enabled and running
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true

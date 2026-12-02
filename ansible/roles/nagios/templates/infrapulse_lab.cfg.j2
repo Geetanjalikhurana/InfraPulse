@@ -1,0 +1,46 @@
+# Managed by Ansible. Requires the generic-host / generic-service templates
+# shipped in /etc/nagios4/conf.d (verify on your Ubuntu release).
+{% for name in groups['lab'] %}
+
+define host {
+    use                   generic-host
+    host_name             {{ name }}
+    alias                 {{ name }}.{{ lab_domain }}
+    address               {{ hostvars[name].node_ip }}
+    max_check_attempts    3
+}
+
+define service {
+    use                   generic-service
+    host_name             {{ name }}
+    service_description   SSH
+    check_command         check_ssh
+    max_check_attempts    3
+    check_interval        1
+    retry_interval        1
+}
+{% endfor %}
+{% for name in groups['webservers'] %}
+
+define service {
+    use                   generic-service
+    host_name             {{ name }}
+    service_description   HTTP
+    check_command         check_http
+    max_check_attempts    3
+    check_interval        1
+    retry_interval        1
+}
+{% endfor %}
+{% for name in groups['monitoring'] %}
+
+define service {
+    use                   generic-service
+    host_name             {{ name }}
+    service_description   Disk usage
+    check_command         check_disk!20%!10%!/
+    max_check_attempts    3
+    check_interval        5
+    retry_interval        1
+}
+{% endfor %}

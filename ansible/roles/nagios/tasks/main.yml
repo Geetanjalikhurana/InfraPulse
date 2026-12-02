@@ -1,0 +1,31 @@
+---
+- name: Install Nagios Core and plugins
+  ansible.builtin.apt:
+    name: [nagios4, nagios-plugins-basic, nagios-plugins-standard, apache2-utils]
+    state: present
+
+- name: Install lab host and service definitions
+  ansible.builtin.template:
+    src: infrapulse_lab.cfg.j2
+    dest: /etc/nagios4/conf.d/infrapulse_lab.cfg
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart nagios
+
+- name: Set web UI login (digest auth)
+  ansible.builtin.copy:
+    dest: /etc/nagios4/htdigest.users
+    owner: root
+    group: www-data
+    mode: "0640"
+    content: >-
+      {{ nagios_admin_user }}:Nagios4:{{ (nagios_admin_user ~ ':Nagios4:' ~ nagios_admin_password) | hash('md5') }}
+  no_log: true
+
+- name: Ensure Nagios and Apache are enabled and running
+  ansible.builtin.service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop: [nagios4, apache2]

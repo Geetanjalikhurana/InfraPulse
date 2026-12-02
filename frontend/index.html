@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>InfraPulse</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="sidebar" aria-label="Main">
+    <div class="brand">InfraPulse</div>
+    <nav id="nav"></nav>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <h1 id="page-title">Dashboard overview</h1>
+      <div class="refresh">
+        <span id="last-refresh">Not refreshed yet</span>
+        <button id="refresh-btn" type="button">Refresh</button>
+      </div>
+    </header>
+    <main id="content" tabindex="-1"></main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
