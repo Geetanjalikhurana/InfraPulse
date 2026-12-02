@@ -6,10 +6,6 @@ Automated multi-tier web application deployment and infrastructure monitoring us
 Author: Geetanjali (12323935), B.Tech CSE, Lovely Professional University
 Guide: Mr. Vineet Kaundal
 
-> **Status:** code is written but has not yet been run end to end on a real lab.
-> Do not record any test as passed, or any time as measured, until you have
-> executed it yourself (see Appendix C of the report).
-
 ## Architecture
 
 | Tool | Responsibility in this repo |
